@@ -1,20 +1,20 @@
 # Product search with a budget
 
-Recorded with `printf '...' | python -m emporio --today 2026-03-25` (reference date inside the data's range). Log: `customers/_anonymous/20261109T124118-95fd3c.jsonl`.
+Recorded on 2026-12-07 by piping the customer lines into `python -m emporio --today 2026-03-25`, against the real model.
 
 **Customer:** Oi! Quais opções de violões disponíveis custando até R$1000?
 
-**Duda:** Oi! Temos estas opções de violões até R$ 1.000, todas disponíveis:  
+**Duda:** Oi! Até R$ 1.000, estas opções estão disponíveis:  
   
-- Tagima Memphis AC-39 Nylon Natural — R$ 429,90; nylon e confortável para começar.  
-- Rozini RC-104 Nylon Estudante — R$ 459,90; nylon, feito com madeiras nacionais.  
-- Shelby SN-100 Folk Aço Preto — R$ 549,00; aço, versátil e com visual moderno.  
-- Giannini GF-1R Aço Folk Sunburst — R$ 579,90; aço, tampo em spruce e som equilibrado.  
+- Tagima Memphis AC-39 Nylon Natural — R$ 429,90; clássico de nylon, leve e confortável para começar.  
+- Rozini RC-104 Nylon Estudante — R$ 459,90; clássico de estudo, feito com madeiras nacionais.  
+- Shelby SN-100 Folk Aço Preto — R$ 549,00; folk de aço versátil, com visual moderno.  
+- Giannini GF-1R Aço Folk Sunburst — R$ 579,90; folk de aço com som equilibrado e tampo em Spruce.  
   
-Também há mais opções nessa faixa. Você prefere cordas de nylon ou de aço? Estamos fechados agora e reabrimos às 9h.
+A busca encontrou mais opções dentro do seu orçamento. Você prefere cordas de nylon ou de aço?
 
 **Customer:** Sou iniciante e prefiro nylon. Qual você indica?
 
-**Duda:** Para começar no nylon, eu indicaria o Tagima Memphis AC-39: é descrito como leve e confortável para estudar. Custa R$ 429,90, ou R$ 408,41 no PIX; no cartão, 5x de R$ 85,98. Também temos o Yamaha C40 por R$ 599,90, outra opção indicada para iniciantes.  
+**Duda:** Como você está começando e prefere nylon, eu indicaria o Yamaha C40 Nylon Natural: é descrito como ideal para estudantes e iniciantes, com boa projeção sonora. Está disponível por R$ 599,90 ou R$ 569,91 no PIX.  
   
-Você quer que eu compare os dois?
+Se quiser gastar menos, o Tagima Memphis AC-39 também é uma boa opção para começar: R$ 429,90 ou R$ 408,41 no PIX. Você prefere investir um pouco mais no Yamaha ou manter o orçamento mais enxuto?

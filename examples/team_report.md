@@ -1,11 +1,11 @@
 # Assistant report
 
-Logs from 2026-11-09 to 2026-11-09.
+Logs from 2026-12-07 to 2026-12-07.
 
 - Conversations: 6 (4 with an identified customer)
-- Customer messages: 14
+- Customer messages: 15
 - Handoffs to the team: 0
-- Model calls: 30, cost US$ 0.0037 (US$ 0.0006 per conversation)
+- Model calls: 33, cost US$ 0.0043 (US$ 0.0007 per conversation)
 
 ## Handoffs to answer (24 business hours, manual 7.3)
 
@@ -14,6 +14,7 @@ Logs from 2026-11-09 to 2026-11-09.
 ## Guardrails that fired
 
 - order_not_found_for_this_customer: 1
+- unverified_price: 1
 
 ## Demand signals
 

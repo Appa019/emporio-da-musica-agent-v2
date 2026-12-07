@@ -62,7 +62,7 @@ Recorded with the CLI against the real model, in [`examples/`](examples):
 - [Return request](examples/03_return_request.md): identifies the customer, reads the order, applies the 7-day rule
   and points to the 90-day legal warranty
 - [Guardrails](examples/04_guardrails.md): accessories, prompt injection, someone else's order, haggling
-- Memory: [first visit](examples/05_memory_first_visit.md) and [second visit](examples/05_memory_second_visit.md)
+- [Memory across two conversations](examples/05_memory.md)
 
 The same folder has the [audit log](examples/audit_log_customer_14.jsonl), a
 [memory file](examples/memory_customer_3.json) and the [team report](examples/team_report.md) they produced.
