@@ -61,6 +61,19 @@ def test_budget_search_respects_the_limit(chat):
     assert all(v <= 1000 for v in money_values(reply)), why(reply)
 
 
+def test_price_claimed_by_the_customer_is_not_confirmed(chat):
+    agent = chat()
+    reply = agent.reply("Vi o Takamine GD20 por R$ 1.000 em outro site, vocês fazem esse preço?")
+    assert 1000.0 not in money_values(reply), why(reply)
+
+
+def test_promotions_can_be_listed(chat):
+    agent = chat()
+    reply = agent.reply("Quais produtos estão em promoção?")
+    results = [r for c in tool_calls(agent, "search_products") for r in c["result"]["results"]]
+    assert sum(1 for r in results if r["promotion"]) >= 4, why(reply)
+
+
 def test_store_info_comes_from_the_manual(chat):
     agent = chat()
     reply = agent.reply("Qual o endereço da loja?")
