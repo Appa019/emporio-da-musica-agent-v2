@@ -131,3 +131,10 @@ def test_search_with_several_product_names_returns_each(store):
 def test_best_match_comes_first_and_no_match_is_empty(store):
     assert store.search_products("yamaha c40")["results"][0]["name"] == "Yamaha C40 Nylon Natural"
     assert store.search_products("saxofone")["count"] == 0
+
+
+def test_search_ranks_name_and_category_hits_first(store):
+    names = [r["name"] for r in store.search_products("teclado para iniciante")["results"][:3]]
+    assert all(n.startswith("Teclado") for n in names), names
+    # "5" is a whole word only; it must not pull in the Kala KA-15S ukulele.
+    assert all("Kala" not in r["name"] for r in store.search_products("baixo 5 cordas")["results"][:4])

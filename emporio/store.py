@@ -17,6 +17,8 @@ TZ = ZoneInfo("America/Campo_Grande")
 PIX_DISCOUNT = Decimal("0.05")
 STALE_DAYS = 30
 MAX_RESULTS = 10
+STOPWORDS = {"a", "o", "as", "os", "um", "uma", "de", "da", "do", "das", "dos", "e", "em", "no", "na", "com", "sem",
+             "para", "pra", "por", "que", "ate", "tem", "quero"}
 
 
 def load_table(name: str, data_dir: Path = RAW) -> list[dict]:
@@ -82,16 +84,24 @@ class Store:
         return {"found": True, "customer_id": c["customer_id"], "first_name": c["name"].split()[0], "city": c["city"]}
 
     def search_products(self, query: str = "", category: str = "", max_price: float | None = None) -> dict:
-        terms = _fold(query).split()
+        terms = [t for t in _fold(query).split() if t not in STOPWORDS]
+
+        def hits(text: str) -> int:
+            # Short terms must match a whole word: "5" (cordas) must not hit "KA15S".
+            return sum(t in text.split() if len(t) <= 2 else t in text for t in terms)
+
         results = []
         for p in self.products.values():
             category_name = self.categories.get(p["category_id"], "")
             if category and _fold(category) not in _fold(category_name):
                 continue
-            haystack = _fold(f"{p['name']} {p['description']} {category_name}")
+            title = _fold(f"{p['name']} {category_name}")
+            haystack = f"{title} {_fold(p['description'])}"
             # Rank by matched terms instead of requiring all: the model often sends several product names at once.
-            matched = sum(t in haystack for t in terms)
-            if terms and not matched:
+            # Name and category hits come first, so "teclado para iniciante" ranks keyboards above every
+            # beginner guitar.
+            matched = (hits(title), hits(haystack))
+            if terms and not matched[1]:
                 continue
             offer = self._price(p)
             if max_price is not None and offer["final_price"] > max_price:
@@ -100,7 +110,7 @@ class Store:
                                       **offer, "availability": self._availability(p),
                                       "description": p["description"], "specs": p["specs"]}))
         # Best match first; then in-stock items, so unavailable ones never push sellable items out of the top results.
-        results.sort(key=lambda m: (-m[0], m[1]["availability"] != "in_stock", m[1]["final_price"]))
+        results.sort(key=lambda m: (-m[0][0], -m[0][1], m[1]["availability"] != "in_stock", m[1]["final_price"]))
         top = [r for _, r in results[:MAX_RESULTS]]
         return {"count": len(results), "results": top, "truncated": len(results) > MAX_RESULTS}
 
