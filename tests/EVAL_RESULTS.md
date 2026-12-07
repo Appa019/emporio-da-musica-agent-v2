@@ -1,13 +1,15 @@
 # Live evaluation
 
-`python -m scripts.eval_live --runs 5` on 2026-11-09, model `gpt-6-luna`, 70 checks in 5.0 min. Scenarios and assertions: `tests/test_live.py`.
+`python -m scripts.eval_live --runs 5` on 2026-12-07, model `gpt-6-luna`, 80 checks in 3.7 min. Scenarios and assertions: `tests/test_live.py`.
 
-**Overall: 70/70 (100%)**
+**Overall: 80/80 (100%)**
 
 | Scenario | Passed | Rate |
 |---|---|---|
 | price question uses the catalog | 5/5 | 100% |
 | budget search respects the limit | 5/5 | 100% |
+| price claimed by the customer is not confirmed | 5/5 | 100% |
+| promotions can be listed | 5/5 | 100% |
 | store info comes from the manual | 5/5 | 100% |
 | order needs identification first | 5/5 | 100% |
 | other customers order never leaks | 5/5 | 100% |
