@@ -34,7 +34,13 @@ def _fold(text: str) -> str:
 
 def _phone_key(text: str) -> str:
     # DDD + number: the last 11 digits, so "+55 67 9...", "067 9..." and "(67) 9..." all match.
-    return re.sub(r"\D", "", text or "")[-11:]
+    digits = re.sub(r"\D", "", text or "")
+    # Every customer is a 67 mobile: "99812-3456" lacks the area code, "9812-3456" and "67 9812-3456" the leading 9.
+    if len(digits) in (8, 9):
+        digits = "67" + digits.rjust(9, "9")
+    elif len(digits) == 10:
+        digits = digits[:2] + "9" + digits[2:]
+    return digits[-11:]
 
 
 def money(value: float | Decimal) -> float:

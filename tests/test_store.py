@@ -13,7 +13,7 @@ def store():
 def test_identify_by_phone_in_any_format(store):
     assert store.identify_customer(phone="67998123456")["customer_id"] == "1"
     assert store.identify_customer(phone="(67) 99812-3456")["first_name"] == "Lucas"
-    for phone in ("+55 67 99812-3456", "5567998123456", "(067) 99812-3456"):
+    for phone in ("+55 67 99812-3456", "5567998123456", "(067) 99812-3456", "99812-3456", "9812-3456", "67 9812-3456"):
         assert store.identify_customer(phone=phone)["customer_id"] == "1", phone
 
 
@@ -28,6 +28,7 @@ def test_shared_email_is_ambiguous(store):
 
 def test_unknown_and_missing_identity(store):
     assert store.identify_customer(phone="11 90000-0000")["reason"] == "not_found"
+    assert store.identify_customer(phone="(11) 99812-3456")["reason"] == "not_found"  # same number, other area code
     assert store.identify_customer()["reason"] == "missing_phone_or_email"
 
 
