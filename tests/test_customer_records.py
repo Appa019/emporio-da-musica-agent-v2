@@ -34,3 +34,12 @@ def test_memory_round_trip_is_masked_and_capped(tmp_path):
     assert len(facts) == 8 and load_memory("8", root=tmp_path) == []
     save_memory("7", ["email ana@jmail.com"], root=tmp_path)
     assert load_memory("7", root=tmp_path) == ["email a***@jmail.com"]
+
+
+def test_damaged_memory_file_is_ignored(tmp_path):
+    (tmp_path / "3").mkdir()
+    (tmp_path / "3" / "memory.json").write_text('{"facts": ["Interesse em viol', encoding="utf-8")
+    assert load_memory("3", root=tmp_path) == []
+    save_memory("3", ["Toca violão"], root=tmp_path)
+    assert load_memory("3", root=tmp_path) == ["Toca violão"]
+    assert not list(tmp_path.glob("3/*.tmp"))

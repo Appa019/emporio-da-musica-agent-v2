@@ -64,7 +64,11 @@ def load_memory(customer_id: str, root: Path = ROOT) -> list[str]:
     path = root / customer_id / "memory.json"
     if not path.exists():
         return []
-    return json.loads(path.read_text(encoding="utf-8"))["facts"]
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["facts"]
+    except (json.JSONDecodeError, KeyError):
+        # A damaged memory file must not stop the conversation; the next save rewrites it.
+        return []
 
 
 def save_memory(customer_id: str, facts: list[str], root: Path = ROOT) -> None:
@@ -72,4 +76,7 @@ def save_memory(customer_id: str, facts: list[str], root: Path = ROOT) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     record = {"updated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "facts": [mask(f) for f in facts][:MAX_FACTS]}
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Write then rename, so a crash mid-write never leaves a half-written file.
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
