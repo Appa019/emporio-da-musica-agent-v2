@@ -232,9 +232,9 @@ class Agent:
             if response.status != "completed":
                 self.log.write("error", type="incomplete_response", detail=str(response.incomplete_details))
                 return FALLBACK
-            # Replay every output item (reasoning included) on the next call, as store=False requires;
-            # exclude_none drops SDK-only fields such as `async_` that the API rejects as input.
-            self.history.extend(item.model_dump(exclude_none=True) for item in response.output)
+            # Replay every output item (reasoning included) on the next call, as store=False requires.
+            # to_dict uses the API's field names (`async`, not the SDK's `async_`) and drops unset fields.
+            self.history.extend(item.to_dict(exclude_none=True) for item in response.output)
             calls = [item for item in response.output if item.type == "function_call"]
             if not calls:
                 return response.output_text or FALLBACK

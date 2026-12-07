@@ -192,6 +192,18 @@ def test_replayed_items_have_no_null_fields(make_agent):
     assert replayed and all(None not in item.values() and "async_" not in item for item in replayed)
 
 
+def test_replay_uses_api_field_names(make_agent):
+    # The API sends `async` on function calls; the SDK model calls it `async_`, a name the API rejects as input.
+    sent = ResponseFunctionToolCall.model_validate({"type": "function_call", "name": "search_products", "call_id": "c1",
+                                                    "id": "fc_1", "status": "completed", "async": False,
+                                                    "arguments": json.dumps({"query": "yamaha", "category": None,
+                                                                             "max_price": None})})
+    agent = make_agent([sent], [message("Achei!")])
+    agent.reply("tem yamaha?")
+    replayed = next(h for h in agent.history if isinstance(h, dict) and h.get("type") == "function_call")
+    assert replayed["async"] is False and "async_" not in replayed
+
+
 def test_incomplete_response_falls_back(make_agent):
     agent = make_agent([message("Os violões disponíveis s")])
     agent.client.status = "incomplete"
