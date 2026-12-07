@@ -97,6 +97,9 @@ class Store:
                 continue
             title = _fold(f"{p['name']} {category_name}")
             haystack = f"{title} {_fold(p['description'])}"
+            if p["product_id"] in self.promotions:
+                # Lets "promoção", "oferta" or "desconto" list what is on sale.
+                haystack += f" {_fold(self.promotions[p['product_id']]['description'])} promocao oferta desconto"
             # Rank by matched terms instead of requiring all: the model often sends several product names at once.
             # Name and category hits come first, so "teclado para iniciante" ranks keyboards above every
             # beginner guitar.

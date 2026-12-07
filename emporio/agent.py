@@ -106,7 +106,8 @@ def build_tools(categories: list[str]) -> list[dict]:
              "Required before any order lookup.",
              {"phone": {"type": ["string", "null"]}, "email": {"type": ["string", "null"]}}),
         tool("search_products", "Search the catalog. Returns list price, active promotion, final price, PIX price, "
-             "card installments and availability. Use for any product, price, stock or promotion question.",
+             "card installments and availability. Use for any product, price, stock or promotion question; "
+             "query \"promoção\" lists the products on sale.",
              {"query": {"type": ["string", "null"], "description": "Brand, model or keywords"},
               "category": {"type": ["string", "null"], "enum": [*categories, None]},
               "max_price": {"type": ["number", "null"], "description": "Maximum final price in BRL"}}),

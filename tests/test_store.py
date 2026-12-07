@@ -138,3 +138,9 @@ def test_search_ranks_name_and_category_hits_first(store):
     assert all(n.startswith("Teclado") for n in names), names
     # "5" is a whole word only; it must not pull in the Kala KA-15S ukulele.
     assert all("Kala" not in r["name"] for r in store.search_products("baixo 5 cordas")["results"][:4])
+
+
+def test_promotions_are_searchable(store):
+    found = store.search_products("promoção")
+    assert found["count"] == len(store.promotions) == 4
+    assert all(r["promotion"] for r in found["results"])
