@@ -221,7 +221,8 @@ class Agent:
         self.log.write("session_end")
 
     def _run(self) -> str:
-        now = datetime.now(TZ)
+        # --today moves the whole clock, so the date in the prompt agrees with the order windows.
+        now = datetime.combine(self.store.today, datetime.now(TZ).timetz())
         # The clock goes last so the long static prefix (rules + manual) stays cacheable between calls.
         instructions = f"{PROMPT}\n\nNow: {now:%A %d/%m/%Y %H:%M}. The store is {store_status(now)}."
         for _ in range(MAX_TOOL_ROUNDS):

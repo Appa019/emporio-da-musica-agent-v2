@@ -178,6 +178,12 @@ def test_store_status(now, expected):
     assert store_status(now) == expected
 
 
+def test_prompt_date_follows_the_reference_date(make_agent):
+    agent = make_agent([message("Oi!")])
+    agent.reply("oi")
+    assert "Now: Wednesday 25/03/2026" in agent.client.requests[0]["instructions"]
+
+
 def test_replayed_items_have_no_null_fields(make_agent):
     # The SDK models carry optional fields as None (e.g. `async_`); sending them back is rejected by the API.
     agent = make_agent([call("search_products", query="yamaha", category=None, max_price=None)], [message("Achei!")])
