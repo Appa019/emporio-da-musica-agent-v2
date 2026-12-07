@@ -132,7 +132,9 @@ def store_status(now: datetime) -> str:
     return f"closed; reopens {day:%A %d/%m} at 9:00"
 
 
-MONEY = re.compile(r"R\$\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)")
+AMOUNT = r"\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?"
+# "R$ 1.000" and "1.000 reais" are both prices.
+MONEY = re.compile(rf"R\$\s?({AMOUNT})|({AMOUNT})\s?reais\b")
 PRICE_FIELDS = {"list_price", "final_price", "pix_price", "installment_value", "total_brl"}
 
 
@@ -141,7 +143,7 @@ def _to_float(amount: str) -> float:
 
 
 def money_values(text: str) -> list[float]:
-    return [_to_float(m) for m in MONEY.findall(text)]
+    return [_to_float(a or b) for a, b in MONEY.findall(text)]
 
 
 def price_values(data) -> set[float]:

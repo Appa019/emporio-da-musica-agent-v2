@@ -109,6 +109,7 @@ def test_unverified_prices_accepts_only_known_and_policy_values():
     assert unverified_prices("De R$ 2.399 por R$ 1.967,18. Frete grátis acima de R$ 500,00.", known) == []
     # Derived amounts are not trusted, even when the arithmetic is right (2000 - 500 used to slip through).
     assert unverified_prices("Fica R$ 1.900, economia de R$ 431,82, ou R$ 1.500", known) == [1900.0, 431.82, 1500.0]
+    assert unverified_prices("Sai por 1.000 reais no PIX", known) == [1000.0]
 
 
 def test_price_values_reads_only_price_fields():
