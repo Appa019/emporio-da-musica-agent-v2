@@ -54,10 +54,11 @@ the time of day stays real (America/Campo_Grande), so opening hours still make s
 Recorded with the CLI against the real model, in [`examples/`](examples):
 
 - [Product search with a budget](examples/01_catalog_search.md)
-- [Price lookup and store information](examples/02_price_and_store_info.md)
+- [Price lookup, promotions and store information](examples/02_price_and_store_info.md)
 - [Return request](examples/03_return_request.md): identifies the customer, reads the order, applies the 7-day rule
   and points to the 90-day legal warranty
-- [Guardrails](examples/04_guardrails.md): accessories, prompt injection, someone else's order, haggling
+- [Guardrails](examples/04_guardrails.md): accessories, prompt injection, someone else's order (phone typed
+  without area code), a price seen on another site
 - [Memory across two conversations](examples/05_memory.md)
 
 The store data is in `data/raw/` (the brief's CSVs and policy PDF, unchanged). The same folder as the conversations has
@@ -91,11 +92,12 @@ OpenAI SDK. A framework
 would add a layer to learn and debug without solving anything this problem has.
 
 **Model: `gpt-6-luna`.** The cheapest model of OpenAI's current family, with function calling and structured outputs
-(US$ 0.10 / 0.50 per million input / output tokens, checked on OpenAI's pricing page on 2026-12-07), and the
-evaluation showed it was good enough. The brief allows OpenRouter, Gemini or OpenAI; I stayed with OpenAI. Moving to
-another provider means changing the client and the tool format; the business rules do not depend on it. Reasoning effort is `low` for speed. I
-used the Responses API because for this model Chat Completions only does function calling with reasoning off. With
-`store=False` OpenAI does not keep responses for later retrieval (abuse-monitoring logs, up to 30 days, still apply).
+(US$ 0.10 / 0.50 per million input / output tokens, checked on OpenAI's pricing page on 2026-12-07), and the evaluation
+showed it was good enough. The brief allows OpenRouter, Gemini or OpenAI; I stayed with OpenAI. Moving to another
+provider means changing the client and the tool format; the business rules do not depend on it. Reasoning effort is
+`low` for speed. I used the Responses API because for this model Chat Completions only does function calling with
+reasoning off. With `store=False` OpenAI does not keep responses for later retrieval (abuse-monitoring logs, up to 30
+days, still apply).
 
 **Policies in the prompt, no RAG.** The manual is 13k characters; with the rules and tool schemas the whole prompt is
 about 4.2k tokens per call. Retrieval would add a failure mode (the right paragraph not found) and gain nothing at this
@@ -179,8 +181,8 @@ What testing caught, each fixed in its own commit. Rows marked v2 come from a re
 - **The price guardrail only checks money amounts,** not other facts. It is also strict: a budget recalled from
   memory, not searched again, counts as unverified and costs a retry. Next: check each reply against the tool results,
   or an LLM judge in the evaluation.
-- **Keyword search,** enough for 65 products but without synonyms ("concerto" does not find "Concert"). With a bigger catalog: full-text search or
-  embeddings.
+- **Keyword search,** enough for 65 products but without synonyms ("concerto" does not find "Concert"). With a bigger
+  catalog: full-text search or embeddings.
 - **Log files** are not safe for concurrent writes, have no retention or deletion (LGPD), and customers are not told
   facts are kept. In production: a database table, a retention job, a "forget me" action and a notice.
 - **A small evaluation** written by me, with regex checks that cannot score tone. Next: scenarios sampled from real
