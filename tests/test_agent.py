@@ -91,6 +91,14 @@ def test_identification_attempts_are_capped(make_agent):
     assert [r["reason"] for r in results] == ["not_found"] * 3 + ["too_many_attempts_offer_handoff"]
 
 
+def test_empty_identification_call_does_not_use_an_attempt(make_agent):
+    empty = [call("identify_customer", phone=None, email=None)]
+    agent = make_agent(empty, empty, empty, [call("identify_customer", phone=PHONE_CUSTOMER_3, email=None)],
+                       [message("Oi, Pedro!")])
+    agent.reply(f"oi, {PHONE_CUSTOMER_3}")
+    assert agent.customer_id == "3"
+
+
 def test_unverified_price_gets_one_retry(make_agent):
     agent = make_agent([call("search_products", query="takamine gd20", category=None, max_price=None)],
                        [message("Sai por R$ 1.999,00!")],

@@ -277,7 +277,9 @@ class Agent:
             return {"found": False, "reason": "too_many_attempts_offer_handoff"}
         result = self.store.identify_customer(phone, email)
         if not result["found"]:
-            self.failed_ids += 1
+            # An empty call is the model's slip, not a guess, so it does not use up an attempt.
+            if result["reason"] != "missing_phone_or_email":
+                self.failed_ids += 1
             return result
         customer_id = result.pop("customer_id")
         if self.customer_id and customer_id != self.customer_id:
