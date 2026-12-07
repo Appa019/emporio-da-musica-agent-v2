@@ -133,8 +133,6 @@ def store_status(now: datetime) -> str:
 
 
 MONEY = re.compile(r"R\$\s?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)")
-# Amounts the customer typed, with or without "R$" ("até 1000", "R$ 2.500,00").
-USER_AMOUNT = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?")
 PRICE_FIELDS = {"list_price", "final_price", "pix_price", "installment_value", "total_brl"}
 
 
@@ -186,8 +184,6 @@ class Agent:
         self.log.write("user_message", text=text)
         self.transcript.append(f"Cliente: {text}")
         self.history.append({"role": "user", "content": text})
-        # The customer's own budget may be echoed back ("até R$ 1.000") without being a quoted price.
-        self.known_prices |= {_to_float(m) for m in USER_AMOUNT.findall(text)}
         try:
             answer = self._run()
             bad = unverified_prices(answer, self.known_prices)
@@ -255,6 +251,10 @@ class Agent:
             if name == "identify_customer":
                 result = self._identify(args.get("phone") or "", args.get("email") or "")
             elif name == "search_products":
+                # The budget the model searched with may be echoed back ("até R$ 1.000"); a price the customer
+                # merely claims ("vi por R$ 1.000") is not trusted.
+                if args.get("max_price"):
+                    self.known_prices.add(float(args["max_price"]))
                 result = self.store.search_products(args.get("query") or "", args.get("category") or "", args.get("max_price"))
             elif name == "get_orders":
                 result = self.store.get_orders(self.customer_id, args.get("order_id"))

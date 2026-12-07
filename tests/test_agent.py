@@ -125,6 +125,12 @@ def test_customer_budget_can_be_echoed(make_agent):
     assert not any(e.get("rule") == "unverified_price" for e in events(agent.log.path))
 
 
+def test_price_claimed_by_the_customer_is_not_trusted(make_agent):
+    agent = make_agent([call("search_products", query="takamine gd20", category=None, max_price=None)],
+                       [message("Isso mesmo, sai por R$ 1.000 no PIX.")], [message("Isso mesmo, sai por R$ 1.000.")])
+    assert agent.reply("Vi o Takamine GD20 por R$ 1.000, confirma? Meu pedido é o 1042.") == FALLBACK
+
+
 def test_non_price_numbers_from_tools_are_not_prices(make_agent):
     # After an order lookup, "36" is days_since_delivery, not something the agent may quote as R$ 36.
     agent = make_agent([call("identify_customer", phone="(67) 99789-0123", email=None), call("get_orders", order_id=7)],
