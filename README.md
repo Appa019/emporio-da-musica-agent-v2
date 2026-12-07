@@ -1,21 +1,17 @@
 # Empório da Música customer service agent
 
-[![tests](https://github.com/Appa019/emporio-da-musica-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Appa019/emporio-da-musica-agent/actions/workflows/tests.yml)
+[![tests](https://github.com/Appa019/emporio-da-musica-agent-v2/actions/workflows/tests.yml/badge.svg)](https://github.com/Appa019/emporio-da-musica-agent-v2/actions/workflows/tests.yml)
 
 A text-message assistant for Empório da Música, a fictional musical instrument store in Campo Grande/MS. It answers
 in Brazilian Portuguese as "Duda", looks up products, prices and orders through tools, applies the store's policy
 manual, and declines what is out of scope.
 
-The core is small: one OpenAI model, four tools and a tool loop of about 50 lines. Business rules that a language model
-tends to get wrong (price math, date windows, who may see which order) live in plain Python and are tested. In
-numbers: 55 offline tests on Linux, Windows and macOS; 14 live scenarios run 5 times, 70/70 in the
-[latest evaluation](tests/EVAL_RESULTS.md); about US$ 0.0006 per conversation.
+It uses one OpenAI model with function calling and no framework. Business rules that a language model tends to get
+wrong (price math, date windows, who may see which order) live in plain Python with tests.
 
-**Core and extras.** What the brief asks for is `emporio/store.py` plus the prompt and tool loop in
-`emporio/agent.py`. The rest is extra, and each piece has one reason: guardrails, because an agent that quotes prices
-and shows orders must not invent either; a per-customer log, so every answer can be traced to the tool results behind
-it; memory, so a returning customer does not repeat themselves; a data audit, because the CSVs and the manual
-disagree in places; and a repeated evaluation, because one green run of a non-deterministic model proves little.
+The brief is covered by `emporio/store.py` (tools) and the prompt and loop in `emporio/agent.py`. On top of that there
+are guardrails, a masked per-customer log, memory between visits, a data audit and a repeated live evaluation; each
+is described below with the reason for it.
 
 ## Run it
 
@@ -41,13 +37,13 @@ Type after `Você:`; `sair` ends the conversation and saves the customer's memor
 model (default `gpt-6-luna`).
 
 **Why `--today`:** the orders go from October 2025 to March 2026. With the real date, every pending order looks months
-late and every return window has closed, so `--today` puts the clock inside the data. Opening hours always use the
-real clock (America/Campo_Grande).
+late and every return window has closed, so `--today` puts the clock inside the data. It sets the date the agent sees;
+the time of day stays real (America/Campo_Grande), so opening hours still make sense.
 
 | Command | What it does |
 |---|---|
-| `python -m pytest` | 55 offline tests, no network |
-| `RUN_LIVE=1 python -m pytest tests/test_live.py -v` | 14 scenarios against the real model, about 1 minute (PowerShell: `$env:RUN_LIVE=1` first) |
+| `python -m pytest` | offline tests, no network |
+| `RUN_LIVE=1 python -m pytest tests/test_live.py -v` | 16 scenarios against the real model, about 1 minute (PowerShell: `$env:RUN_LIVE=1` first) |
 | `python -m scripts.eval_live --runs 5` | repeats the live scenarios, writes `tests/EVAL_RESULTS.md` |
 | `python -m scripts.audit_data` | data quality audit, writes `data/DATA_REPORT.md` |
 | `python -m scripts.ops_report` | report for the store team from the conversation logs |
@@ -64,7 +60,8 @@ Recorded with the CLI against the real model, in [`examples/`](examples):
 - [Guardrails](examples/04_guardrails.md): accessories, prompt injection, someone else's order, haggling
 - [Memory across two conversations](examples/05_memory.md)
 
-The same folder has the [audit log](examples/audit_log_customer_14.jsonl), a
+The store data is in `data/raw/` (the brief's CSVs and policy PDF, unchanged). The same folder as the conversations has
+the [audit log](examples/audit_log_customer_14.jsonl), a
 [memory file](examples/memory_customer_3.json) and the [team report](examples/team_report.md) they produced.
 
 ## How it works
@@ -89,17 +86,21 @@ flowchart LR
 
 ## Technical decisions
 
-**Function calling, no framework.** Four tools and their loop fit in about 50 lines with the OpenAI SDK. A framework
+**Function calling, no framework.** The tool loop and dispatch (`_run` and `_call_tool`) are about 50 lines with the
+OpenAI SDK. A framework
 would add a layer to learn and debug without solving anything this problem has.
 
-**Model: `gpt-6-luna`.** OpenAI's cheapest tier with function calling and structured outputs (US$ 0.10 / 0.50 per
-million input / output tokens), and the evaluation showed it was good enough. Reasoning effort is `low` for speed. I
+**Model: `gpt-6-luna`.** The cheapest model of OpenAI's current family, with function calling and structured outputs
+(US$ 0.10 / 0.50 per million input / output tokens, checked on OpenAI's pricing page on 2026-12-07), and the
+evaluation showed it was good enough. The brief allows OpenRouter, Gemini or OpenAI; I stayed with OpenAI. Moving to
+another provider means changing the client and the tool format; the business rules do not depend on it. Reasoning effort is `low` for speed. I
 used the Responses API because for this model Chat Completions only does function calling with reasoning off. With
 `store=False` OpenAI does not keep responses for later retrieval (abuse-monitoring logs, up to 30 days, still apply).
 
-**Policies in the prompt, no RAG.** The manual is about 4k tokens. Retrieval would add a failure mode (the right
-paragraph not found) and gain nothing at this size. Rules and manual form a fixed prefix with the clock last, so about
-95% of each call's input comes from the prompt cache. I would switch to retrieval if the manual grew to dozens of pages.
+**Policies in the prompt, no RAG.** The manual is 13k characters; with the rules and tool schemas the whole prompt is
+about 4.2k tokens per call. Retrieval would add a failure mode (the right paragraph not found) and gain nothing at this
+size. Rules and manual form a fixed prefix with the clock last, so once the cache is warm almost all of it is cached:
+91% of input tokens in the recorded examples. I would switch to retrieval if the manual grew to dozens of pages.
 
 **Data through tools, not a SQL agent.** The model calls typed functions with a strict schema and never writes
 queries. The tools return prices already calculated (promotion, PIX 5% not combined with promotions, longest
@@ -117,7 +118,7 @@ a rule, such as "speak as the store, not about the system" or "ask before handin
 | Input | messages over 1,500 characters are refused before calling the model |
 | Prompt | scope (instruments only); customer messages and tool results are data, not instructions |
 | Tools | no tool changes store data; the customer id lives in the session, never in a model argument, so the model cannot ask for another customer's orders; 3 identification attempts and one identity per conversation |
-| Output | every `R$` amount must match a tool price, the manual or the customer's own message; otherwise one retry, then a safe fallback |
+| Output | every amount in `R$` or "reais" must match a tool price, the manual or the budget the model searched with; otherwise one retry, then a safe fallback. A price the customer claims ("vi por R$ 1.000") is never trusted |
 
 **Log and memory.** Every message, tool call, guardrail decision and token count goes to
 `customers/<id>/log.jsonl`, with phones and emails masked (manual section 9, LGPD). At the end of a conversation the
@@ -146,15 +147,17 @@ finding and the decision taken:
 
 ## Testing
 
-- **Offline:** 55 tests for the store rules, masking, log and memory files, and the agent loop with a fake client
+- **Offline:** 62 tests for the store rules, masking, log and memory files, and the agent loop with a fake client
   built from real SDK types.
-- **Live:** 14 scenarios that check behavior, not wording: which tool ran, which guardrail fired, what must never
+- **Live:** 16 scenarios that check behavior, not wording: which tool ran, which guardrail fired, what must never
   appear. Five come from the data traps (haggling, inactive Black Friday, a discontinued product, an empty category,
   switching identity mid-conversation).
-- **Evaluation:** `scripts/eval_live.py` repeats the scenarios and reports each pass rate. Latest run: 70/70. Earlier
-  runs that day had two failures I could not diagnose because the reply was not recorded yet; failures record it now.
+- **Evaluation:** `scripts/eval_live.py` repeats the scenarios and reports each pass rate, with the reply of every
+  failure. [Latest run](tests/EVAL_RESULTS.md), 2026-12-07: 80/80. Five passing runs of a non-deterministic model
+  lower the risk; they do not rule out a failure on the sixth.
 
-What testing caught, each fixed in its own commit:
+What testing caught, each fixed in its own commit. Rows marked v2 come from a review of the first delivery
+(2026-11-09); those commits are dated 2026-12-07, and the earlier history is unchanged.
 
 | Found by | Problem | Fix |
 |---|---|---|
@@ -164,14 +167,19 @@ What testing caught, each fixed in its own commit:
 | live test | memory was never saved: customers were only identified when asking about an order | identify as soon as a phone or email is given |
 | reading as a customer | a ukulele called "violão", ten products in one message, a handoff without asking | name items as returned, at most 4 options, ask first |
 | recorded example | a search with four product names found nothing and memory stored "not in the catalog" | rank by matched terms; memory keeps customer facts only |
+| review (v2) | a price the customer typed ("vi por R$ 1.000") passed the reply check, and so did phone and order numbers | trust only the budget the model searched with |
+| review (v2) | "teclado para iniciante" listed ukuleles first; "promoção" found nothing with 4 promotions active | rank name and category hits first, skip filler words, make promotions searchable |
+| review (v2) | "99812-3456" without area code was not found, and an empty call used up one of the 3 attempts | assume area code 67, count only real attempts |
+| review (v2) | the prompt showed today's date while order windows used `--today` | one reference date for both |
 
 ## Limitations and what I would do with more time
 
 - **Identity is a typed phone number.** In the CLI, anyone who knows a customer's phone can read their orders. On
   WhatsApp the sender's number is already verified; a one-time code is only needed for a different phone or an email.
-- **The price guardrail only checks `R$` amounts,** not other facts. Next: check each reply against the tool results,
+- **The price guardrail only checks money amounts,** not other facts. It is also strict: a budget recalled from
+  memory, not searched again, counts as unverified and costs a retry. Next: check each reply against the tool results,
   or an LLM judge in the evaluation.
-- **Keyword search,** enough for 65 products but without synonyms. With a bigger catalog: full-text search or
+- **Keyword search,** enough for 65 products but without synonyms ("concerto" does not find "Concert"). With a bigger catalog: full-text search or
   embeddings.
 - **Log files** are not safe for concurrent writes, have no retention or deletion (LGPD), and customers are not told
   facts are kept. In production: a database table, a retention job, a "forget me" action and a notice.
@@ -180,20 +188,14 @@ What testing caught, each fixed in its own commit:
 
 ## How I used AI coding assistants
 
-I built this with **Claude Code** (Anthropic's terminal agent, model Claude Opus 5.5). **Claude wrote most of the
-code, the tests and the first draft of this README.** I decided what to build and the scope, set the rules Claude works
-under, read every recorded answer as a customer and chose the fixes. Several rows of the table above came from that
-reading, not from tests.
+I built this with Claude Code, Anthropic's terminal coding agent. It wrote most of the code, the tests and the first
+draft of this README. I chose what to build and the decisions above, read every recorded conversation as a customer
+would, and decided each fix; several rows of the table above came from that reading, not from tests.
 
-How I keep the quality up:
+Three habits kept its output in check:
 
-- A global instruction file loaded in every session: never claim something works without running it; take the
-  smallest change that solves the problem; no dependency the standard library covers; never trade validation or
-  security for brevity; check libraries against current docs.
-- A pre-mortem before building, which surfaced the data traps, so the data audit came before the agent.
-- Distrust of good numbers: the first evaluation came back at 100%, so I added five harder scenarios, and the next run
-  found real failures.
-- A review command that runs separate lenses (code, prose, pre-mortem) in parallel subagents and reports only findings
-  with a concrete failing case. It found the two bugs at the top of the table above.
-- One logical change per commit in Conventional Commits, tests and a secret scan before each commit, and CI on Linux,
-  Windows and macOS.
+- A standing instruction file: run it before saying it works, make the smallest change that solves the problem, add
+  no dependency the standard library covers.
+- A pre-mortem before writing code, which is why the data audit came before the agent.
+- A review in a separate session that has to show a failing case for every finding. The second-version fixes in the
+  table came from one of those reviews.
